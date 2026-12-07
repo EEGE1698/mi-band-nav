@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      §3.3 App 名稱必須是單一中文字，手環標題列會把 App 名稱／圖示壓在標題前面，
+      名稱每多一個字，標題可用寬度就少一個字。
+    -->
+    <string name="app_name">導</string>
+</resources>

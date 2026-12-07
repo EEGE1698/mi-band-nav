@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  §P4 手環對非白名單 App 只顯示通用圖示，這個 smallIcon 只影響手機端狀態列。
+  必須是純白剪影，否則 Android 會把它畫成一塊實心方塊。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFF">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,3 L20,20 L12,16 L4,20 Z" />
+</vector>
