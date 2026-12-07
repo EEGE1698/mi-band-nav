@@ -3,11 +3,37 @@
 依 `小米手環導航推播_需求規格.md` 實作。這一版的目標是**產出能跑 §10 待驗證項目的儀器**，
 而不是完成品 —— V1 是關卡（結果不佳應終止專案），V5 決定抽取層設計，兩者都還沒有數據。
 
+## 0.1.1 修正：手環上出現 `andro` / `com.g` 垃圾推播
+
+症狀：通知標題 `andro`、內文 `androidx.core.app.NotificationCompat$ProgressStyle`
+（或標題 `com.g`、內文 `com.google.android.apps.maps`），而且與真正的轉彎推播交替連發。
+
+原因（實機 dumpsys 已確認）：Maps 用**同一個通知 key** 輪流呈現「正在啟動導航…」佔位、
+「步行 3 分鐘 (約 200 公尺)」行程總覽、真正的轉彎指令。前兩種沒有方向，舊版會「退用最長文字欄位」
+當內文，而最長的恰好是 `androidx.core.app.extra.COMPAT_TEMPLATE` 或 Samsung 自己塞進 extras 的
+`pde_noti_pkg`；它們的 maneuver key 又與真指令不同，每次交替都觸發 T1。
+
+修正：
+
+1. `extract/FieldNoise.kt` —— template 類別名、`pde_*`、任何長得像類別／套件名的值，一律不參與判定
+   （診斷面板仍列出，標 `[雜訊·不參與判定]`）。
+2. `core/ManeuverGate.kt` —— 沒有可辨識方向的通知**不推播、不動觸發器**
+   （使用者在面板釘選「動作」欄位時例外）。被略過的通知另存在面板的「最近一則被略過的 Maps 通知」。
+3. `FieldPolicy.select` 抽成不依賴 Context 的純函式，並新增用實機資料寫的回歸測試
+   （`MapsNoiseRegressionTest`、`FieldNoiseTest`）。
+
+已知取捨：判定表不認得的真指令（例如「抵達停靠點」）現在會被略過而不是推原文。
+略過時事件記錄會留下原文，補進 `DirectionTable` 即可。
+
 ## 安裝
 
 ```
 adb install -r MiBandNav-0.1-diag-debug.apk
 ```
+
+> 0.1.1 起 versionCode=2。若這個版本是在**別台電腦**建置的，debug 簽章與手機上原本那版不同，
+> `install -r` 會回 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`，先 `adb uninstall com.eege.nav` 再裝
+> （會清掉通知存取權與釘選設定，要重新勾「通知存取」）。
 
 或直接把 APK 複製到手機點開安裝（debug 簽章，非 Play 商店來源需允許側載）。
 

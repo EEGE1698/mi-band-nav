@@ -12,8 +12,8 @@ android {
         applicationId = "com.eege.nav"
         minSdk = 31          // §7.1 Android 12
         targetSdk = 36       // §7.1 Android 16
-        versionCode = 1
-        versionName = "0.1-diag"
+        versionCode = 2
+        versionName = "0.1.1-diag"
     }
 
     buildTypes {

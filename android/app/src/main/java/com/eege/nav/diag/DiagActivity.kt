@@ -30,6 +30,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.eege.nav.core.DirectionTable
 import com.eege.nav.core.DirectionTableSamples
 import com.eege.nav.core.Distance
+import com.eege.nav.extract.FieldNoise
 import com.eege.nav.extract.FieldPolicy
 import com.eege.nav.service.ListenerRepair
 import com.eege.nav.service.ListenerState
@@ -279,6 +280,23 @@ class DiagActivity : Activity() {
             dynamic.addView(iconRow("largeIcon", d.largeIcon))
         }
 
+        // ---- 被略過的 Maps 通知（佔位／行程總覽，沒有可辨識方向） ----
+        DiagRepository.lastIgnored?.let { ig ->
+            dynamic.addView(h2("最近一則被略過的 Maps 通知"))
+            dynamic.addView(
+                mono(
+                    buildString {
+                        append("時間        : ").append(DiagRepository.stamp(ig.at))
+                        append("\n本次決策    : ").append(ig.decision)
+                        // 雜訊欄位（template 類別名、pde_* …）不列，剩下的才是 Maps 真的給了什麼
+                        for ((k, v) in ig.extraction.fields) {
+                            if (!FieldNoise.isNoise(k, v)) append("\n").append(k).append(" = ").append(v)
+                        }
+                    }
+                ).apply { setTextColor(DIM) }
+            )
+        }
+
         // ---- 最後一次推播 ----
         dynamic.addView(h2("最後一次推播"))
         val p = DiagRepository.lastPush
@@ -309,6 +327,7 @@ class DiagActivity : Activity() {
             if (key == sel.maneuverKey) append(" [動作]")
             if (key == policy.pinnedDistanceKey) append(" 📌距離")
             if (key == policy.pinnedManeuverKey) append(" 📌動作")
+            if (FieldNoise.isNoise(key, value)) append(" [雜訊·不參與判定]")
         }
         row.addView(mono("$key$marks").apply {
             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)

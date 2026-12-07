@@ -3,6 +3,7 @@ package com.eege.nav.service
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.eege.nav.core.DirectionTable
+import com.eege.nav.core.ManeuverGate
 import com.eege.nav.core.NavFormat
 import com.eege.nav.core.TriggerEngine
 import com.eege.nav.diag.DiagRepository
@@ -71,11 +72,22 @@ class MapsListenerService : NotificationListenerService() {
         val maneuver = DirectionTable.parse(selection.maneuverText)
 
         val ongoing = s.isOngoing
+        val skipReason = ManeuverGate.skipReason(maneuver, selection.maneuverPinned)
         var decision: String
+        // 被 ManeuverGate 擋下的通知：不推播、不動觸發器，也不蓋掉診斷面板上「最後一則有效通知」。
+        var gated = false
 
         if (!ongoing) {
             // Maps 也會發非導航的通知（例如「已儲存」）。只有常駐的那則才是導航中。
             decision = "略過：非常駐通知（isOngoing=false）"
+        } else if (skipReason != null) {
+            // Maps 用同一個 key 輪流呈現「正在啟動導航…」「步行 3 分鐘…」與真正的轉彎指令。
+            // 沒有方向的那幾種若照推，會與真指令交替觸發 T1，手環被刷屏（見 ManeuverGate）。
+            navKey = s.key
+            gated = true
+            decision = "略過：$skipReason"
+            // 連續相同的略過只記一次，免得 Maps 每秒更新就把事件記錄洗光
+            DiagRepository.eventOnce("略過 Maps 通知「${selection.maneuverText ?: "（無文字）"}」：$skipReason")
         } else {
             navKey = s.key
 
@@ -103,21 +115,20 @@ class MapsListenerService : NotificationListenerService() {
             }
         }
 
-        DiagRepository.recordMaps(
-            DiagRepository.MapsDump(
-                at = System.currentTimeMillis(),
-                pkg = s.packageName,
-                key = s.key,
-                ongoing = ongoing,
-                extraction = extraction,
-                selection = selection,
-                maneuver = maneuver,
-                engineState = engine.debugState(),
-                decision = decision,
-                smallIcon = runCatching { n.smallIcon }.getOrNull(),
-                largeIcon = runCatching { n.getLargeIcon() }.getOrNull(),
-            )
+        val dump = DiagRepository.MapsDump(
+            at = System.currentTimeMillis(),
+            pkg = s.packageName,
+            key = s.key,
+            ongoing = ongoing,
+            extraction = extraction,
+            selection = selection,
+            maneuver = maneuver,
+            engineState = engine.debugState(),
+            decision = decision,
+            smallIcon = runCatching { n.smallIcon }.getOrNull(),
+            largeIcon = runCatching { n.getLargeIcon() }.getOrNull(),
         )
+        if (gated) DiagRepository.recordIgnored(dump) else DiagRepository.recordMaps(dump)
     }
 
     /**

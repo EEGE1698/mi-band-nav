@@ -47,12 +47,18 @@ object DiagRepository {
     var lastMaps: MapsDump? = null
         private set
 
+    /** 被 [com.eege.nav.core.ManeuverGate] 擋下的最後一則 Maps 通知（佔位／行程總覽等） */
+    @Volatile
+    var lastIgnored: MapsDump? = null
+        private set
+
     @Volatile
     var lastPush: PushRecord? = null
         private set
 
     private const val LOG_CAP = 300
     private val logLines = ArrayDeque<String>()
+    private var lastOnce: String? = null
 
     @Synchronized
     fun event(msg: String) {
@@ -60,14 +66,29 @@ object DiagRepository {
         while (logLines.size > LOG_CAP) logLines.removeLast()
     }
 
+    /** 與上一則 [eventOnce] 內容相同就不記，給「Maps 每秒更新一次」的重複略過用。 */
+    @Synchronized
+    fun eventOnce(msg: String) {
+        if (msg == lastOnce) return
+        lastOnce = msg
+        event(msg)
+    }
+
     @Synchronized
     fun log(): List<String> = logLines.toList()
 
     @Synchronized
-    fun clearLog() = logLines.clear()
+    fun clearLog() {
+        logLines.clear()
+        lastOnce = null
+    }
 
     fun recordMaps(d: MapsDump) {
         lastMaps = d
+    }
+
+    fun recordIgnored(d: MapsDump) {
+        lastIgnored = d
     }
 
     fun recordPush(id: Int, title: String, body: String, reason: String) {
