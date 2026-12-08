@@ -10,9 +10,17 @@
 
 ## 介紹
 
-小米手環配 Zepp Life，只會轉發「新跳出來」的通知，Maps 常駐的導航路線與距離不會出現在手環上。沒裝手機支架的時候，只能一直停車掏手機確認下一個轉彎。
+騎機車不裝手機支架，想從手環看下一個轉彎。但小米手環配 Zepp Life，只會轉發「新跳出來」的通知，Maps 常駐的導航路線與距離不會出現在手環上；沒有支架，就得一直停車掏手機確認。
 
-這個 App 監聽 Maps 的導航通知，解析出下一個轉彎的方向與距離，再自己發一則本地通知，由 Zepp Life 轉發到手環。標題只放距離（`300m`、`1.3k`），內文把方向放在最前面。
+這個 App 監聽 Maps 的導航通知，解析出下一個轉彎的方向與距離，再自己發一則本地通知，由 Zepp Life 轉發到手環。下面依痛點列出做法與實作位置（路徑相對於 `android/app/src/main/java/com/eege/nav/`）。
+
+- **常駐通知不轉發** — 手環只能事件驅動，所以把「持續顯示」改成離散推播，由三個條件決定何時推：新指令（動作或街名改變）、距離首次跌破 300 m（這一段起點須超過 700 m，每段一次）、同一指令超過 5 分鐘補推；不節流、不排隊、不丟訊息（`core/TriggerEngine.kt`、`service/Publisher.kt`）。
+- **標題只有幾個字寬** — 手環上橫幅的顯示空間有限：標題只放距離，最長 5 字元（`20m`、`950m`、`1.3k`、`188k`），方向放在內文最前面，App 名稱縮成一個字「導」（`core/Distance.kt`、`core/NavFormat.kt`；App 名稱在 `android/app/src/main/res/values/strings.xml`）。
+- **路名含「左」「右」被當成轉彎** — 只比對字串開頭的動詞片語，不做子字串比對，「左岸大路」「右堤街」不會被當成向左、向右（`core/DirectionTable.kt`）。
+- **垃圾推播洗版** — Maps 用同一個通知 key 輪流顯示「正在啟動導航…」、行程總覽與真正的轉彎指令；認不出方向的通知不推、也不動觸發器，template 類別名、`pde_*`、像類別或套件名的欄位值不參與判定（`core/ManeuverGate.kt`、`extract/FieldNoise.kt`）。
+- **不知道距離在哪個欄位，寧可少報** — 只接受「整個欄位就是一段距離」的欄位；兩個欄位給不同距離就判定模糊、不猜，不會出現「還有 49 公里」而實際 20 公尺後就要轉彎。通知文字經三層抽取（標準 extras、展開 RemoteViews、ProgressStyle），每層失敗就靜默降級，不用反射、不碰隱藏 API（`extract/FieldPolicy.kt`、`extract/Layers.kt`、`extract/Extractor.kt`）。
+- **判定不準，要能查** — 診斷面板列出通知的每個欄位，可釘選哪個是距離、哪個是動作，附測試發送（單則、5 則連發、10 分鐘後、延遲 10 秒）與事件記錄（`diag/DiagActivity.kt`）。
+- **監聽服務悄悄失效** — 偵測 NotificationListenerService 被系統解除綁定的「幽靈失效」並嘗試重新綁定，部分裝置救不回來（`service/ListenerRepair.kt`）。
 
 ## What's New
 
