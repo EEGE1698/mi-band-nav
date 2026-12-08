@@ -2,7 +2,7 @@
 
 ### 把 Google Maps 的轉彎提示轉成小米手環的通知，騎機車不用手機支架
 
-[![version](https://img.shields.io/badge/version-0.1.1--diag-2ea44f)](#whats-new) ![android](https://img.shields.io/badge/Android-12%2B-3ddc84) ![kotlin](https://img.shields.io/badge/Kotlin-2.1-7f52ff) ![band](https://img.shields.io/badge/Mi%20Band-Zepp%20Life-ff6900)
+[![version](https://img.shields.io/badge/version-0.1.1--diag-2ea44f)](#whats-new) ![android](https://img.shields.io/badge/Android-12%2B-3ddc84) ![kotlin](https://img.shields.io/badge/Kotlin-2.1-7f52ff) ![band](https://img.shields.io/badge/Xiaomi-Mi%20Band-ff6900)
 
 **[What's New](#whats-new)** · **[系統需求](#系統需求)** · **[安裝與設定](#安裝與設定)** · **[運作方式](#運作方式)** · **[已知限制](#已知限制)** · **[文件](#文件)**
 
@@ -39,7 +39,7 @@
 | 項目 | 需求 | 備註 |
 |---|---|---|
 | 手機 | Android 12 以上（`minSdk 31`） | 以 Android 16 為編譯目標（`targetSdk 36`）；規格目標是 Android 12–16 |
-| 手環 | 小米手環 | 透過 Zepp Life 轉發；沒有考慮其他手環 |
+| 手環 | 小米手環 | 透過 Zepp Life 轉發；沒有考慮其他品牌。標題可用寬度、轉發延遲這些數字是在作者自己的手環上量的，換機型可能不同 |
 | 手環 App | Zepp Life | 應用提醒裡「導」要開、Google Maps 要關 |
 | 導航 App | Google Maps | 規格上不可更換；讀的是它的導航通知 |
 | 語言 | 手機語言設為繁體中文 | 方向判定表是中文，Maps 通知換成別的語言會判不出方向 |
