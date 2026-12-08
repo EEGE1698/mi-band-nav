@@ -28,7 +28,7 @@ class DirectionTableTest {
     fun streetNamesContainingDirectionWordsAreNotDirections() {
         val streets = listOf(
             "左岸大路", "右堤街", "左轉彎道路段", "右堤路", "範例東路六段",
-            "經過典藏咖啡館 - 民權店(位於右手邊 5.7 公里)",
+            "經過某某咖啡館 - 範例店(位於右手邊 5.7 公里)",
         )
         for (s in streets) assertNull(s, DirectionTable.parse(s).direction)
     }
